@@ -16,19 +16,13 @@
 #include <vector>
 
 #include "entity.hpp"
-#include "utilities.hpp"
+#include "abstract_sparse_set.hpp"
+#include "abstract_group.hpp"
 
 namespace bob
 {
-	class abstract_sparse_set
-	{
-		public:
-			abstract_sparse_set() = default;
-			virtual ~abstract_sparse_set() = default;
-	};
-
 	template <typename T>
-	class sparse_set : public abstract_sparse_set
+	class sparse_set final : public abstract_sparse_set
 	{
 		public:
 			sparse_set() = default;
@@ -139,16 +133,15 @@ namespace bob
 				this->m_HandleBuffer.emplace_back(handle);
 				this->m_ComponentBuffer.emplace_back(std::forward<Arg>(args)...);
 
-				// nullptr check. valid context and callback must not be nullptr.
-				if (this->m_AddProxy.context != this->m_AddProxy.callback)
-					this->m_AddProxy(handle);
+				if (this->m_ParentGroup)
+					this->m_ParentGroup->add(handle);
 			}
 
 			void remove(const entity handle) noexcept
 			{
-				// nullptr check
-				if (this->m_RemoveProxy.context != this->m_RemoveProxy.callback)
-					this->m_RemoveProxy(handle);
+
+				if (this->m_ParentGroup)
+					this->m_ParentGroup->remove(handle);
 
 				const uint32_t entity_dense_index = this->m_SparseBuffer[handle.index()];
 
@@ -194,11 +187,9 @@ namespace bob
 				std::swap(this->m_HandleBuffer[destination], this->m_HandleBuffer[entity_dense_index]);
 				std::swap(this->m_ComponentBuffer[destination], this->m_ComponentBuffer[entity_dense_index]);
 			}
-
-			void set_proxies(const proxy add, const proxy remove) noexcept
+			void set_group(abstract_group* const group) noexcept
 			{
-				this->m_AddProxy = add;
-				this->m_RemoveProxy = remove;
+				this->m_ParentGroup = group;
 			}
 
 		private:
@@ -206,8 +197,7 @@ namespace bob
 			std::vector<entity> m_HandleBuffer;
 			std::vector<T> m_ComponentBuffer;
 
-			proxy m_AddProxy;
-			proxy m_RemoveProxy;
+			abstract_group* m_ParentGroup = nullptr;
 	};
 };
 #endif

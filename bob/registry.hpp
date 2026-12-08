@@ -66,12 +66,9 @@ namespace bob
 
 				this->m_Groups[group_index] = std::make_unique<group<T...>>(&this->container<T>()...);
 
-				group<T...>* new_group = static_cast<group<T...>*>(this->m_Groups[group_index].get());
+				abstract_group* const new_group = this->m_Groups[group_index].get();
 
-				proxy add = new_group->add_callback();
-				proxy remove = new_group->remove_callback();
-
-				(this->container<T>().set_proxies(add, remove), ...);
+				(this->container<T>().set_group(new_group), ...);
 			}
 
 			template <typename T, typename... Arg>

@@ -5,25 +5,13 @@
 
 #include "entity.hpp"
 #include "sparse_set.hpp"
-#include "utilities.hpp"
+#include "abstract_group.hpp"
+#include "group_field.hpp"
 
 namespace bob
 {
-	class abstract_group
-	{
-		public:
-			virtual ~abstract_group() = default;
-	};
-
-	template <typename Component>
-	class group_field
-	{
-		public:
-			sparse_set<Component>* data;
-	};
-
 	template <typename... Components>
-	class group :
+	class group final :
 		public abstract_group,
 		public group_field<Components>...
 	{
@@ -39,15 +27,27 @@ namespace bob
 			{
 				return *(static_cast<group_field<T>*>(this)->data);
 			}
-
-			proxy add_callback() noexcept
+			
+			void add(const entity handle) noexcept override
 			{
-				return proxy(this, &execute<group<Components...>, &group<Components...>::m_AddCallbackImpl>);
+				const bool valid = (this->container<Components>().has(handle) && ...);
+
+				if (valid)
+				{
+					this->m_Size++;
+					(this->container<Components>().shift(handle, this->m_Size - 1), ...);
+				}
 			}
 
-			proxy remove_callback() noexcept
+			void remove(const entity handle) noexcept override
 			{
-				return proxy(this, &execute<group<Components...>, &group<Components...>::m_RemoveCallbackImpl>);
+				const bool valid = (this->container<Components>().has(handle) && ...);
+
+				if (valid)
+				{
+					(this->container<Components>().shift(handle, this->m_Size - 1), ...);
+					this->m_Size--;
+				}
 			}
 
 			size_t size() const noexcept
@@ -60,28 +60,6 @@ namespace bob
 			void m_SetContainerPtr(sparse_set<T>* ptr) noexcept
 			{
 				static_cast<group_field<T>*>(this)->data = ptr;
-			}
-
-			void m_AddCallbackImpl(const entity handle) noexcept
-			{
-				const bool valid = (this->container<Components>().has(handle) && ...);
-
-				if (valid)
-				{
-					this->m_Size++;
-					(this->container<Components>().shift(handle, this->m_Size - 1), ...);
-				}
-			}
-
-			void m_RemoveCallbackImpl(const entity handle) noexcept
-			{
-				const bool valid = (this->container<Components>().has(handle) && ...);
-
-				if (valid)
-				{
-					(this->container<Components>().shift(handle, this->m_Size - 1), ...);
-					this->m_Size--;
-				}
 			}
 
 			size_t m_Size;
