@@ -134,14 +134,14 @@ namespace bob
 				this->m_ComponentBuffer.emplace_back(std::forward<Arg>(args)...);
 
 				if (this->m_ParentGroup)
-					this->m_ParentGroup->add(handle);
+					this->m_ParentGroup->add_callback(handle);
 			}
 
 			void remove(const entity handle) noexcept
 			{
 
 				if (this->m_ParentGroup)
-					this->m_ParentGroup->remove(handle);
+					this->m_ParentGroup->remove_callback(handle);
 
 				const uint32_t entity_dense_index = this->m_SparseBuffer[handle.index()];
 

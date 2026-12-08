@@ -28,7 +28,7 @@ namespace bob
 				return *(static_cast<group_field<T>*>(this)->data);
 			}
 			
-			void add(const entity handle) noexcept override
+			void add_callback(const entity handle) noexcept override
 			{
 				const bool valid = (this->container<Components>().has(handle) && ...);
 
@@ -39,7 +39,7 @@ namespace bob
 				}
 			}
 
-			void remove(const entity handle) noexcept override
+			void remove_callback(const entity handle) noexcept override
 			{
 				const bool valid = (this->container<Components>().has(handle) && ...);
 
